@@ -157,7 +157,7 @@ function renderLimit100(){let h="";for(let i=0;i<100;i++){let b=String(i).padSta
 function renderLimitGrap(){let h="";for(let i=0;i<10;i++){let g=String(i).repeat(3);h+='<div class="limRow"><b style="width:80px">Grap '+g+'</b><input value="0"><input value="99"><input value="99"><div class="sw on" onclick="this.classList.toggle(\'on\')"><b></b></div><span>Aktif</span><button onclick="openAction(\'limitGrap\',\''+g+'\',\''+g+'\')" style="border:0;background:#fff;font-size:22px;padding:4px 10px">⋮</button></div>';}document.getElementById('limitGrapList').innerHTML=h;}
 function renderLimitPe(){let h="";for(let i=0;i<10;i++){let b=String(i).repeat(2);h+='<div class="limRow"><b style="width:80px">Boul pè '+b+'</b><input value="0"><input value="99"><input value="99"><div class="sw on" onclick="this.classList.toggle(\'on\')"><b></b></div><span>Aktif</span><button onclick="openAction(\'limitPe\',\''+b+'\',\''+b+'\')" style="border:0;background:#fff;font-size:22px;padding:4px 10px">⋮</button></div>';}document.getElementById('limitPeList').innerHTML=h;}
 function renderLimitPwen(){let h="";for(let p=0;p<10;p++){let list=[];for(let k=0;k<10;k++) list.push(String(p)+String(k));h+='<div class="card"><b>pwent '+p+'</b><span class="sw on" style="float:right" onclick="this.classList.toggle(\'on\')"><b></b></span><br><small>Aplike pou: '+list.join(', ')+'</small><div style="display:flex;gap:6px;margin-top:8px"><input class="inp" value="0"><input class="inp" value="9999"><input class="inp" value="9999"></div></div>';}document.getElementById('limitPwenList').innerHTML=h;}
-function saveLimits(type){alert('✅ '+type+' anrejistre — V32');}
+function saveLimits(type){alert('✅ '+type+' anrejistre — V33');}
 function renderKont(){var vendeurs=Object.entries(DB.vendeurs||{});var moi=vendeurs.find(function(pair){return pair[1].user==='proprio'||pair[1].role==='proprio'||pair[1].role==='admin';});var v=moi?moi[1]:{nom:'C&D VERITE LOTTO',user:'proprio',serial:'000001',tel:'+527298079596',peyi:'Haiti / CREOLE',vil:'rtyui',siksal:'Tout Siksal',adresse:'Mexique',kom:10,createdAt:Date.now()};document.getElementById('kontNom').innerText=v.nom||'C&D VERITE LOTTO';document.getElementById('kontNom2').innerText=v.nom||'C&D VERITE LOTTO';document.getElementById('kontUser').innerText='@'+(v.user||'proprio');document.getElementById('kontUser2').innerText=v.user||'proprio';document.getElementById('kontAvatar').innerText=(v.nom||'C').charAt(0).toUpperCase();document.getElementById('kontRef').innerText='AG-'+String(v.serial||v.ref_code||'000001').slice(-6);document.getElementById('kontTel').innerText=v.tel||'-';document.getElementById('kontPeyi').innerText=v.peyi||'-';document.getElementById('kontVil').innerText=v.vil||'-';document.getElementById('kontSiksal').innerText=v.siksal||'Tout Siksal';document.getElementById('kontSiksal2').innerText=v.siksal||'Tout Siksal';document.getElementById('kontAdr').innerText=v.adresse||v.adr||'-';document.getElementById('kontKom').innerText=(v.kom||10)+'%';document.getElementById('kontEstati').innerText=v.bloke?'● Bloke':'● Aktif';if(v.createdAt) document.getElementById('kontDat').innerText=new Date(v.createdAt).toLocaleDateString('fr-HT');var tickets=Object.values(DB.tickets||{});var vann=tickets.filter(function(t){return !t.annule;});var anule=tickets.filter(function(t){return t.annule;});var ganyan=tickets.filter(function(t){return t.ganyan||t.winner;});var totalVant=vann.reduce(function(a,t){return a+(t.total||t.montant||0);},0);var totalPeye=ganyan.reduce(function(a,t){return a+(t.gain||t.peye||t.payout||0);},0);var komTotal=Math.round(totalVant*(v.kom||10)/100);var balans=totalVant-totalPeye-komTotal;document.getElementById('kontFichVann').innerText=vann.length;document.getElementById('kontFichAnule').innerText=anule.length;document.getElementById('kontFichGanyan').innerText=ganyan.length;document.getElementById('kontAjanTotal').innerText=vendeurs.length||5;document.getElementById('kontAjanN').innerText=vendeurs.length||5;document.getElementById('kontTotalVant').innerText=totalVant.toLocaleString();document.getElementById('kontTotalPeye').innerText=totalPeye.toLocaleString();document.getElementById('kontKomTotal').innerText=komTotal.toLocaleString();document.getElementById('kontBalans').innerText=balans.toLocaleString();var htmlAjan='';if(!vendeurs.length){htmlAjan='<tr><td>C223 C223</td><td>AG-644282</td><td>12%</td><td>7298079596</td><td>🟢 Non</td><td><button onclick="openAction(\'vande\',\'C223\',\'C223\')">⋮</button></td></tr>';}else{vendeurs.forEach(function(pair){var k=pair[0],a=pair[1]||{};htmlAjan+='<tr><td>'+(a.nom||'')+'</td><td>AG-'+String(a.serial||'').slice(-6)+'</td><td>'+(a.kom||10)+'%</td><td>'+(a.tel||'-')+'</td><td>'+(a.bloke?'🔴 Wi':'🟢 Non')+'</td><td><button onclick="openAction(\'vande\',\''+(a.nom||'').replace(/\'/g,'')+'\',\''+k+'\')">⋮</button></td></tr>';});}document.getElementById('kontAjanList').innerHTML=htmlAjan;var entries=Object.entries(DB.tickets||{}).slice(-10).reverse();var htmlTike='';entries.forEach(function(pair){var id=pair[0],t=pair[1]||{};var d=getTikèDat(t)||'-';var h=t.heure||t.heureImpression||'';if(t.createdAt&&!h) h=new Date(t.createdAt).toLocaleTimeString('fr-HT',{hour:'2-digit',minute:'2-digit'});var estati=t.annule?'<span style="color:#e11d48;font-weight:800">Anule</span>':(t.ganyan||t.winner?'<span style="color:#16a34a;font-weight:800">Ganyan</span>':'<span style="color:#2563eb">Vann</span>');htmlTike+='<tr><td><a class="idTikèLink" href="javascript:void(0)" onclick="ouvriFichTike(\''+String(id).replace(/\'/g,'')+'\')">'+id+'</a></td><td>'+(t.ref_code||t.codeAjan||t.serial||t.ajan||'-')+'</td><td>'+getTirajTikè(t)+'</td><td>'+d+'</td><td>'+(h||'--:--')+'</td><td>'+(t.total||t.montant||0).toLocaleString()+'</td><td>'+estati+'</td></tr>';});document.getElementById('kontTikeList').innerHTML=htmlTike||'<tr><td colspan="7">Pa gen tikè</td></tr>';}
 function telechajeKontPDF(){var t=document.title;document.title='Kont Mwen - C&D';window.print();setTimeout(function(){document.title=t;},500);}
 function loadPwofil(){db.ref('kont/pwofil').once('value').then(function(s){var p=s.val()||{};if(p.konpayi) document.getElementById('kKonpayi').value=p.konpayi;if(p.user) document.getElementById('kUser').value=p.user;if(p.non) document.getElementById('kNon').value=p.non;if(p.siyati) document.getElementById('kSiyati').value=p.siyati;if(p.tel) document.getElementById('kTel').value=p.tel;if(p.peyi) document.getElementById('kPeyi').value=p.peyi;if(p.vil) document.getElementById('kVil').value=p.vil;if(p.adr) document.getElementById('kAdr').value=p.adr;if(p.desk) document.getElementById('kDesk').value=p.desk;if(p.minit) document.getElementById('kMinit').value=p.minit;if(p.opts){document.querySelectorAll('#p-modifyePwofil .sw').forEach(function(sw){var k=sw.dataset.opt;if(p.opts[k]===true) sw.classList.add('on');if(p.opts[k]===false) sw.classList.remove('on');});}});}
@@ -169,7 +169,7 @@ db.ref().on('value',s=>{let v=s.val()||{};DB.vendeurs=v.vendeurs||{};DB.tickets=
 loadTablo();renderRes();
 </script>
 <script>
-// PATCH V32 - PRIM + LIMIT NAN ⋮ + FICH TIKÈ
+// PATCH V33 - PRIM + LIMIT + FICH MENM JAN L TE ENPRIME A
 let EDIT_PRIM_AJAN_KEY=null, EDIT_PRIM_AJAN_NOM=null, EDIT_LIMIT_BOUL=null;
 let _origOpenAction = openAction;
 openAction = function(type,name,key){
@@ -192,43 +192,84 @@ function jwennTikèPaId(idRech){
   for(let k in tickets){ if(String(k)===String(idRech)) return {key:k,data:tickets[k]}; if(String(k).slice(-6)===String(idRech).replace('#','').slice(-6)) return {key:k,data:tickets[k]}; }
   return null;
 }
+function jwennLisJwet(t){
+  let lis = t.jwet || t.jeux || t.items || t.lignes || t.details || t.selections || t.paris || t.bets || t.jwèt || t.liste || t.boulList || [];
+  if(!Array.isArray(lis)) lis = [lis];
+  if(lis.length===0 && typeof t.jwet==='object' && t.jwet!==null) lis = Object.values(t.jwet);
+  if(lis.length===0 && typeof t.items==='object' && t.items!==null) lis = Object.values(t.items);
+  if(lis.length===0 && (t.boul || t.numero || t.choix)){
+    lis = [{ boul: t.boul || t.numero || t.choix, montant: t.total || t.montant || 0, tiraj: getTirajTikè(t) }];
+  }
+  return lis;
+}
+function liLiy(j, t){
+  if(typeof j === 'string') return { boul: j, jwet: '', tiraj: getTirajTikè(t), montant: 0, extra: '' };
+  return {
+    boul: j.boul || j.numero || j.num || j.number || j.choix || j.selection || j.valeur || j.numeros || j.combinaison || '—',
+    jwet: j.jwet || j.jeu || j.type || j.jeux || j.opsyon || j.option || j.game || j.categorie || '',
+    tiraj: j.tirage || j.tiraj || j.lottery || j.loto || j.nomTiraj || getTirajTikè(t),
+    montant: j.montant || j.miz || j.mise || j.prix || j.total || j.amount || j.valeurMontant || 0,
+    extra: j.boul2 || j.numero2 || j.second || j.boul3 || j.numero3 || ''
+  };
+}
 function ouvriFichTike(idRech){
-  let r=jwennTikèPaId(idRech);
-  if(!r){ alert('Tikè sa a pa jwenn : '+idRech); return; }
-  let t=r.data||{}; let idEgzak=r.key;
-  let tiraj=getTirajTikè(t);
-  let dat=getTikèDat(t)||'—';
-  let heure=t.heure||t.heureImpression||'';
-  if(!heure&&t.createdAt) heure=new Date(t.createdAt).toLocaleTimeString('fr-HT',{hour:'2-digit',minute:'2-digit'});
-  let kodAjan=t.ref_code||t.codeAjan||t.serial||t.ajanUser||t.ajan||t.vendeur||t.ajanNom||'—';
-  let nomAjan=t.ajanNom||t.ajan||t.vendeur||kodAjan;
-  let total=t.total||t.montant||0; let gain=t.gain||t.peye||t.payout||0;
-  let estati=t.annule?'<span style="color:#e11d48;font-weight:900">🚫 ANILE</span>':(t.ganyan||t.winner?'<span style="color:#16a34a;font-weight:900">🏆 GANYAN</span>':'<span style="color:#2563eb;font-weight:900">✅ VANN</span>');
-  let lisJwet=''; let jwetList=t.jwet||t.jeux||t.items||t.boul||t.lignes||t.jwèt||[];
-  if(Array.isArray(jwetList)&&jwetList.length>0){
-    lisJwet='<div style="margin-top:12px"><b>🎲 Boul / Jwèt yo ('+jwetList.length+')</b>';
-    jwetList.forEach((j,i)=>{ if(typeof j==='string') lisJwet+='<div style="padding:8px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between"><span>'+(i+1)+'. '+j+'</span></div>'; else lisJwet+='<div style="padding:8px 0;border-bottom:1px solid #eee;display:flex;justify-content:space-between"><span>'+(i+1)+'. '+(j.boul||j.numero||j.num||j.choix||JSON.stringify(j))+'</span><b>'+(j.montant||j.miz||j.total||'')+'</b></div>'; });
-    lisJwet+='</div>';
-  } else if(t.boul||t.numero||t.choix){ lisJwet='<div style="margin-top:12px"><b>🎲 Boul</b><div style="padding:8px 0">'+(t.boul||t.numero||t.choix)+'</div></div>'; }
-  else { lisJwet='<div style="margin-top:12px;color:#888">Pa gen lis boul sove pou tikè sa a — POS la pa t voye yo.</div>'; }
-  document.getElementById('fichTikeContenu').innerHTML=
-    '<div style="background:#0a4a2e;color:#fff;border-radius:12px;padding:14px;text-align:center"><small style="opacity:.85">ID TIKÈ EGZAK</small><br><b style="font-size:18px;color:#fff;word-break:break-all">'+idEgzak+'</b><br><span style="background:#d4af37;color:#0a4a2e;padding:3px 10px;border-radius:10px;font-size:12px;font-weight:900">'+estati+'</span></div>'
-    +'<div style="margin-top:12px">'
-    +'<div class="row"><span>Kòd Ajan</span><b>'+kodAjan+'</b></div>'
-    +'<div class="row"><span>Non Ajan</span><b>'+nomAjan+'</b></div>'
-    +'<div class="row"><span>Tiraj</span><b style="color:#2563eb">'+tiraj+'</b></div>'
-    +'<div class="row"><span>Dat</span><b>'+dat+'</b></div>'
-    +'<div class="row"><span>Heure</span><b>'+(heure||'--:--')+'</b></div>'
-    +'<div class="row"><span>Siksal</span><b>'+(t.siksal||'—')+'</b></div>'
-    +'<div class="row"><span>Total Vant</span><b>'+Number(total).toLocaleString()+'</b></div>'
-    +'<div class="row"><span>Ganyan / Peye</span><b style="color:#16a34a">'+Number(gain).toLocaleString()+'</b></div>'
-    +'<div class="row"><span>Komisyon</span><b>'+(t.kom||t.commission||'—')+'</b></div>'
-    +'<div class="row"><span>Serial / Ref</span><b>'+(t.serial||t.ref_code||'—')+'</b></div>'
-    +'<div class="row"><span>Kreye</span><b>'+(t.createdAt?new Date(t.createdAt).toLocaleString('fr-HT'):'—')+'</b></div>'
-    +'</div>'+lisJwet
-    +'<div style="display:flex;gap:8px;margin-top:16px"><button class="btnR" style="flex:1;background:#111;color:#fff" onclick="window.print()">🖨️ Enprime Fich</button><button class="btnR" style="flex:1;background:#e11d48;color:#fff" onclick="efaseTike(\''+idEgzak+'\');fermerFichTike()">🗑️ Efase Tikè</button></div>'
-    +'<button class="btnO" style="margin-top:8px;background:#eee;color:#333" onclick="fermerFichTike()">Fèmen</button>';
-  document.getElementById('fichTikeModal').style.display='flex';
+  let r = jwennTikèPaId(idRech);
+  if(!r){ alert('Tikè sa a pa jwenn : ' + idRech); return; }
+  let t = r.data || {};
+  let idEgzak = r.key;
+  let dat = getTikèDat(t) || '—';
+  let heure = t.heure || t.heureImpression || '';
+  if(!heure && t.createdAt) heure = new Date(t.createdAt).toLocaleTimeString('fr-HT',{hour:'2-digit',minute:'2-digit'});
+  let kodAjan = t.ref_code || t.codeAjan || t.serial || t.ajanUser || t.ajan || t.vendeur || t.ajanNom || '—';
+  let nomAjan = t.ajanNom || t.ajan || t.vendeur || kodAjan;
+  let tirajTikè = getTirajTikè(t);
+  let total = t.total || t.montant || 0;
+  let gain = t.gain || t.peye || t.payout || 0;
+  let lis = jwennLisJwet(t);
+  let liyHtml = '';
+  let totalKalkile = 0;
+  let tirajList = [];
+  if(lis.length > 0){
+    lis.forEach((j, i) => {
+      let L = liLiy(j, t);
+      totalKalkile += Number(L.montant) || 0;
+      if(L.tiraj && L.tiraj !== '—' && !tirajList.includes(L.tiraj)) tirajList.push(L.tiraj);
+      liyHtml += '<div style="display:flex;justify-content:space-between;align-items:flex-start;padding:9px 0;border-bottom:1px dashed #bbb;gap:8px">'
+                + '<div style="flex:1"><div style="font-size:17px;font-weight:900;letter-spacing:1px">' + L.boul + (L.extra ? ' - ' + L.extra : '') + '</div>'
+                + '<div style="font-size:12px;color:#555">' + (L.jwet ? L.jwet + ' • ' : '') + L.tiraj + '</div></div>'
+                + '<b style="font-size:15px;white-space:nowrap">' + Number(L.montant).toLocaleString() + '</b></div>';
+    });
+  } else {
+    liyHtml = '<div style="padding:14px;text-align:center;color:#e11d48;background:#fef2f2;border-radius:10px;font-size:13px">⚠️ POS la pa t sove lis boul yo nan tikè sa a.<br>Li sove sèlman Total la: <b>' + Number(total).toLocaleString() + '</b><br><small>Ou dwe verifye fòm POS la ap voye a (jwet / items / lignes).</small></div>';
+  }
+  let totalFinal = total || totalKalkile;
+  let tirajAfiche = tirajList.length > 0 ? tirajList.join(', ') : tirajTikè;
+  let estatiTxt = t.annule ? '🚫 ANILE' : (t.ganyan || t.winner ? '🏆 GANYAN' : '✅ VANN');
+  let estatiColor = t.annule ? '#e11d48' : (t.ganyan || t.winner ? '#16a34a' : '#2563eb');
+  document.getElementById('fichTikeContenu').innerHTML =
+  '<div style="font-family:Courier New,monospace;background:#fff;border:1px solid #ddd;border-radius:10px;padding:16px">'
+        + '<div style="text-align:center"><b style="font-size:19px">C&D VERITE LOTTO</b><br><small>+527298079596 • Mexique</small><br><small>Mèsi pou konfyans ou. Toujou sonje verifye fich ou avan ou deplase !</small></div>'
+        + '<div style="border-top:1px dashed #111;margin:10px 0"></div>'
+        + '<div style="display:flex;justify-content:space-between"><span>ID Tikè:</span><b style="color:#2563eb;word-break:break-all">' + idEgzak + '</b></div>'
+        + '<div style="display:flex;justify-content:space-between"><span>Kòd Ajan:</span><b>' + kodAjan + '</b></div>'
+        + '<div style="display:flex;justify-content:space-between"><span>Ajan:</span><b>' + nomAjan + '</b></div>'
+        + '<div style="display:flex;justify-content:space-between"><span>Dat:</span><b>' + dat + '</b></div>'
+        + '<div style="display:flex;justify-content:space-between"><span>Heure:</span><b>' + (heure || '--:--') + '</b></div>'
+        + '<div style="display:flex;justify-content:space-between"><span>Tiraj:</span><b style="color:#2563eb">' + tirajAfiche + '</b></div>'
+        + '<div style="display:flex;justify-content:space-between"><span>Estati:</span><b style="color:' + estatiColor + '">' + estatiTxt + '</b></div>'
+        + '<div style="border-top:1px dashed #111;margin:10px 0"></div>'
+        + '<div style="display:flex;justify-content:space-between;font-size:12px;font-weight:800;color:#666"><span>BOUL / JWÈT</span><span>PRI</span></div>'
+        + liyHtml
+        + '<div style="border-top:1px dashed #111;margin:10px 0"></div>'
+        + '<div style="display:flex;justify-content:space-between;font-size:18px"><span><b>TOTAL</b></span><b>' + Number(totalFinal).toLocaleString() + '</b></div>'
+        + (gain ? '<div style="display:flex;justify-content:space-between;font-size:16px;color:#16a34a"><span><b>GANYAN / PEYE</b></span><b>' + Number(gain).toLocaleString() + '</b></div>' : '')
+        + (t.kom || t.commission ? '<div style="display:flex;justify-content:space-between;font-size:13px"><span>Komisyon</span><b>' + (t.kom || t.commission) + '</b></div>' : '')
+        + '<div style="border-top:1px dashed #111;margin:10px 0"></div>'
+        + '<div style="text-align:center;font-size:12px;color:#666">Serial / Ref: ' + (t.serial || t.ref_code || '—') + '<br>*** BON CHANS ***</div>'
+    + '</div>'
+    + '<div style="display:flex;gap:8px;margin-top:14px"><button class="btnR" style="flex:1;background:#111;color:#fff" onclick="window.print()">🖨️ Enprime Fich Sa a</button><button class="btnR" style="flex:1;background:#e11d48;color:#fff" onclick="efaseTike(\'' + idEgzak + '\');fermerFichTike()">🗑️ Efase Tikè</button></div>'
+    + '<button class="btnO" style="margin-top:8px;background:#eee;color:#333" onclick="fermerFichTike()">Fèmen</button>';
+  document.getElementById('fichTikeModal').style.display = 'flex';
 }
 function fèIdTikèKlikab(){
   let tickets=DB.tickets||{};
