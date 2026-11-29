@@ -146,4 +146,109 @@ if(type==='ganyan'){let idF=document.getElementById('sv4Id').value.trim();let ti
 }catch(e){}}
 try{let s=localStorage.getItem('curP');if(s){CUR=JSON.parse(s);MY_PROPRIO_ID=CUR.id;loginBox.style.display='none';mainBox.style.display='block';pUser.innerText=CUR.nom;var du2=document.getElementById('dUser');if(du2)du2.innerText=CUR.nom+' • C&D VERITE LOTTO';init();setToday();}else init();}catch(e){init();}
 setInterval(()=>{ if(mainBox.style.display!='none'){ loadHeureSuperList(); let curInput=document.getElementById('resDate');if(curInput){let locked=getLockedHaitiDate();if(curInput.value!==locked && !curInput.dataset.manual){curInput.value=locked;}} } },60000);
+<script>
+// === PATCH V27.9.14.1 - SIVEYANS DAT DU JOUR - PA TOUCHE ANYEN LOT ===
+/* 1 - Ranje afichaj dat yo ki t ap koupe "2" */
+(function(){
+  var st=document.createElement('style');
+  st.innerHTML='.oneLine{flex-wrap:wrap!important}.oneLine select,.oneLine input{min-width:110px!important;flex:1 1 110px!important}.oneLine input[type="date"],.oneLine input[type="datetime-local"]{min-width:135px!important;font-size:13px!important;padding:10px 6px!important}.oneLine button{flex:0 0 auto!important}';
+  document.head.appendChild(st);
+})();
+
+/* 2 - Jwenn dat tikè a - menm si dateHaiti vid */
+function getDatTikèFIX(t){
+  if(!t) return '';
+  var d=(t.dateHaiti||t.date||'').toString().slice(0,10);
+  if(d && d.length>=10) return d;
+  var val=t.createdAt||t.timestamp||t.dateTime;
+  if(val){ try{ var dt=new Date(typeof val==='number' && val<9999999999 ? val*1000 : val); if(!isNaN(dt.getTime())) return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); }catch(e){} }
+  return '';
+}
+/* 3 - Filtre prensipal la : TOUJOU dapre dat */
+function getSiveyansTicketsFIX(tirajSel,vandeSel,du,au){
+  var today=getLockedHaitiDate();
+  if(!du) du=today;
+  if(!au) au=today;
+  var myIds=getMyVendeurs().map(v=>v._id);
+  var keys=Object.keys(DB.tickets||{});
+  var list=keys.map(function(k){ var copy={...(DB.tickets[k]||{})}; copy._id=k; if(!copy.id) copy.id=k; return copy; }).filter(t=>myIds.includes(t.vendeurId));
+  if(vandeSel&&vandeSel!=='ALL') list=list.filter(t=>t.vendeurId===vandeSel);
+  if(tirajSel&&tirajSel!=='ALL') list=list.filter(t=>{var tl=t.tirages||[t.tirage]||[];return tl.some(x=>normalizeTirage(x)===normalizeTirage(tirajSel));});
+  // FILTRE DAT - OBLIGATWA
+  list=list.filter(t=>{ var d=getDatTikèFIX(t); if(!d) return false; return d>=du && d<=au; });
+  return list;
+}
+getSiveyansTickets=getSiveyansTicketsFIX;
+
+/* 4 - Ranplase renderSiveyans la nèt */
+function renderSiveyans(type){
+  try{
+    var today=getLockedHaitiDate();
+    // Si input dat yo vid, mete dat du jour
+    ['sv1Du','sv1Au','sv2Du','sv2Au','sv3Du','sv3Au'].forEach(function(id){ var e=document.getElementById(id); if(e && !e.value) e.value=today; });
+    if(type==='anTiraj'){
+      var list=getSiveyansTickets(document.getElementById('sv1Tiraj').value,document.getElementById('sv1Vande').value,document.getElementById('sv1Du').value,document.getElementById('sv1Au').value);
+      var h='<b>Afichaj — Tikè An Tiraj: '+list.length+' tikè — '+document.getElementById('sv1Du').value+' → '+document.getElementById('sv1Au').value+'</b><table class="tbl"><tr><th>Id tikè</th><th>Kòd vandè</th><th>Tiraj</th><th>Montan</th><th>Dat</th><th>Lè Fich la enprime</th></tr>';
+      list.forEach(t=>{h+='<tr><td>'+(t.id||'')+'</td><td><b>'+getKodVande(t)+'</b></td><td>'+((t.tirages||[t.tirage]||[]).join(', '))+'</td><td>'+(t.total||0)+'</td><td>'+getDatTikèFIX(t)+'</td><td>'+getLeImpression(t)+'</td></tr>';});
+      h+='</table>'; if(!list.length) h+='<p style="color:#666;padding:10px">Pa gen tikè pou dat sa a : '+document.getElementById('sv1Du').value+'</p>';
+      document.getElementById('svAnTiraj').innerHTML=h;
+    }
+    if(type==='fenTiraj'){
+      var list2=getSiveyansTickets(document.getElementById('sv2Tiraj').value,document.getElementById('sv2Vande').value,document.getElementById('sv2Du').value,document.getElementById('sv2Au').value);
+      var h2='<b>Afichaj — Fen Tiraj: '+list2.length+' tikè — '+document.getElementById('sv2Du').value+' → '+document.getElementById('sv2Au').value+'</b><table class="tbl"><tr><th>Id tikè</th><th>Kòd vandè</th><th>Tiraj</th><th>Montan</th><th>Dat</th><th>Lè Fich la enprime</th></tr>';
+      list2.forEach(t=>{h2+='<tr><td>'+(t.id||'')+'</td><td><b>'+getKodVande(t)+'</b></td><td>'+((t.tirages||[t.tirage]||[]).join(', '))+'</td><td>'+(t.total||0)+'</td><td>'+getDatTikèFIX(t)+'</td><td>'+getLeImpression(t)+'</td></tr>';});
+      h2+='</table>'; if(!list2.length) h2+='<p style="color:#666;padding:10px">Pa gen tikè pou dat sa a : '+document.getElementById('sv2Du').value+'</p>';
+      document.getElementById('svFenTiraj').innerHTML=h2;
+    }
+    if(type==='vann'){
+      var list3=getSiveyansTickets(document.getElementById('sv3Tiraj').value,document.getElementById('sv3Vande').value,document.getElementById('sv3Du').value,document.getElementById('sv3Au').value).filter(t=>!t.annule);
+      var h3='<b>Tikè Vann: '+list3.length+' — '+document.getElementById('sv3Du').value+' → '+document.getElementById('sv3Au').value+'</b><table class="tbl"><tr><th>Id tikè</th><th>Kòd vandè</th><th>Tiraj</th><th>Montan</th><th>Dat</th><th>Lè Fich la enprime</th><th>Elimine tikè</th></tr>';
+      list3.forEach(t=>{var tid=t.id||'';h3+='<tr><td>'+tid+'</td><td><b>'+getKodVande(t)+'</b></td><td>'+((t.tirages||[t.tirage]||[]).join(', '))+'</td><td>'+(t.total||0)+'</td><td>'+getDatTikèFIX(t)+'</td><td>'+getLeImpression(t)+'</td><td><button onclick="if(confirm(\'Elimine tikè '+tid+' ?\')){db.ref(\'tickets/'+(t._id||tid)+'\').update({annule:true});renderSiveyans(\'vann\');}" style="background:#c62828;color:#fff;border:0;padding:6px 10px;border-radius:6px">🗑️ Elimine</button></td></tr>';});
+      h3+='</table>'; if(!list3.length) h3='<p style="color:#666">Pa gen tikè vann pou dat sa a : '+document.getElementById('sv3Du').value+'</p>';
+      document.getElementById('svVann').innerHTML=h3;
+    }
+    if(type==='ganyan'){
+      var idF=document.getElementById('sv4Id').value.trim();
+      var tirajF=document.getElementById('sv4Tiraj').value;
+      var totF=document.getElementById('sv4Total').value;
+      var gainF=document.getElementById('sv4Gain').value;
+      var datF=document.getElementById('sv4Dat').value;
+      // NOUVO : Dat Ganyan an = dat ou chwazi nan sv4Dat, sinon DAT DU JOUR
+      var duG = datF ? datF.slice(0,10) : today;
+      var auG = duG;
+      var resultsByDate={};
+      Object.values(DB.results).forEach(r=>{if(!r.dat)return;if(!resultsByDate[r.dat])resultsByDate[r.dat]={};resultsByDate[r.dat][r.tirage]=r;resultsByDate[r.dat][normalizeTirage(r.tirage)]=r;});
+      var listG=getSiveyansTickets(tirajF,'ALL',duG,auG);
+      var rows=[];
+      listG.forEach(t=>{
+        if(idF && (t.id||'')!==idF) return;
+        if(totF && String(t.total||'')!==String(totF)) return;
+        var d=getDatTikèFIX(t);
+        var prix=getPrixForVendeur(t.vendeurId);
+        var calc=calcGainProprioDetail(t,resultsByDate[d]||{},prix,'ALL');
+        if(calc.total<=0) return;
+        if(gainF && String(calc.total)!==String(gainF)) return;
+        rows.push({t:t,gain:calc.total});
+      });
+      var h4='<b>Tikè Ganyan: '+rows.length+' — Dat: '+duG+'</b><table class="tbl"><tr><th>Id tikè</th><th>Kòd vandè</th><th>Tiraj</th><th>Total tikè</th><th>Montan ganyan</th><th>Dat</th><th>Lè Fich la enprime</th></tr>';
+      rows.forEach(r=>{h4+='<tr><td>'+(r.t.id||'')+'</td><td><b>'+getKodVande(r.t)+'</b></td><td>'+((r.t.tirages||[r.t.tirage]||[]).join(', '))+'</td><td>'+(r.t.total||0)+'</td><td>'+r.gain+'</td><td>'+getDatTikèFIX(r.t)+'</td><td>'+getLeImpression(r.t)+'</td></tr>';});
+      h4+='</table>'; if(!rows.length) h4='<p style="color:#666">Pa gen tikè ganyan pou dat sa a : '+duG+'</p>';
+      document.getElementById('svGanyan').innerHTML=h4;
+    }
+  }catch(e){ console.log('Siveyans err',e); }
+}
+
+/* 5 - Lè ou antre nan Siveyans, chaje tout 4 yo otomatikman sou dat du jour */
+var _oldGoMenu=goMenu;
+goMenu=function(id,el){
+  _oldGoMenu(id,el);
+  if(id==='tSive'){
+    setTimeout(function(){
+      var today=getLockedHaitiDate();
+      ['sv1Du','sv1Au','sv2Du','sv2Au','sv3Du','sv3Au'].forEach(function(i){ var e=document.getElementById(i); if(e) e.value=today; });
+      renderSiveyans('anTiraj'); renderSiveyans('fenTiraj'); renderSiveyans('vann'); renderSiveyans('ganyan');
+    },300);
+  }
+};
+</script>
 </script></body></html>
