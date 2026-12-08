@@ -289,101 +289,45 @@ async function doPeyeConf(){if(!CUR_PAY)return;await db.ref('tickets/'+CUR_PAY.i
 function resetPaye(){CUR_PAY=null;document.getElementById('stepPay1').style.display='block';document.getElementById('stepPay2').style.display='none';document.getElementById('stepPay3').style.display='none';document.getElementById('payId').value='';}
 function printPeye(){if(!CUR_PAY){alert('Pa gen peyman');return;}let d=buildPayReceipt();if(!d){alert('Pa gen prev');return;}LAST_TXT=d.text;LAST_HTML=d.html;LAST_TK=CUR_PAY.tk;showPreview(d);printBT(d);}
 try{showDeviceSerial();}catch(e){}
-/* ===== FIX FINAL C&D VERITE - PA TOUCHE LOT KOD YO ===== */
-
-// 1. Lis fich ki deja enprime - pou yo pa enprime 2 fwa
-var _DEJA_ENPRIME = {};
-try{ _DEJA_ENPRIME = JSON.parse(localStorage.getItem('verite_deja_enprime')||'{}'); }catch(e){ _DEJA_ENPRIME = {}; }
-
-function _makeEnprime(id){
-  _DEJA_ENPRIME[id]=1;
-  try{ localStorage.setItem('verite_deja_enprime', JSON.stringify(_DEJA_ENPRIME)); }catch(e){}
-}
-
-// 2. SOVE ansyen printBT a, epi RANPLASE l pa nouvo a ki pa kenbe annatant
-var _oldPrintBT = printBT;
+/* ===== FIX KI BON - Kenbe Fich la, soti Alet la selman ===== */
 
 function printBT(d){
-  // Si pa gen fich, pa fè anyen
   if(!d || !d.text){ return false; }
 
-  // Jwenn ID fich la - pou nou konnen si li deja enprime
   var idFich = (LAST_TK && LAST_TK.id) || (CUR_PAY && CUR_PAY.id) || d.text.substring(0,100);
 
-  // SI LI DEJA ENPRIME, PA ENPRIME L ANKO - Se sa ki ap anpeche tout ansyen fich yo enprime ansanm
-  if(_DEJA_ENPRIME[idFich]){
-    console.log('Fich sa a deja enprime, nou pa enprime l anko: ' + idFich);
-    return false;
-  }
+  // Si li deja enprime, pa enprime l anko
+  try{
+    var deja = JSON.parse(localStorage.getItem('verite_deja_enprime')||'{}');
+    if(deja[idFich]){
+      alert('Fich sa a deja enprime.');
+      // Nou PA efase fich la isit la. Alet la ap soti pou kont li le ou peze OK.
+      return false;
+    }
+  }catch(e){}
 
-  // SI PA GEN ENTENET / BLUETOOTH PA KONEKTE, PA KENBE L
-  // Swa li enprime kounye a, swa li pa enprime. Pa gen annatant.
+  // Si pa gen entenet
   if(!navigator.onLine){
-    // Nou pa kenbe l, nou pa sove l, nou jis di vandè a
-    alert('FICH LA PA ENPRIME - Pa gen entenet. Pa gen fich. Eseye anko le entenet tounen.');
+    alert('FICH LA PA ENPRIME. Pa gen fich. Eseye anko.');
+    // PA efase anyen isit la!
+    // LAST_TXT, LAST_HTML, boul yo, miz yo - TOUT RETE
+    // Vandè a peze OK, alet la soti, li peze ENPRIME anko ak MENM fich la
     return false;
   }
 
   try{
-    // Eseye enprime KOUNYE A, yon sel fwa
     var res = _oldPrintBT(d);
-    // Si li reyisi, make l kom deja enprime
-    _makeEnprime(idFich);
-    // EFase LAST_TXT pou li pa rete pou pita
-    LAST_TXT = '';
-    LAST_HTML = '';
+    try{
+      var deja2 = JSON.parse(localStorage.getItem('verite_deja_enprime')||'{}');
+      deja2[idFich]=1;
+      localStorage.setItem('verite_deja_enprime', JSON.stringify(deja2));
+    }catch(e){}
     return res;
   }catch(e){
     alert('FICH LA PA ENPRIME. Pa gen fich. Eseye anko.');
-    // Nou PA sove l pou pita
+    // PA efase anyen. Kenbe fich la pou vandè a ka eseye anko.
     return false;
   }
-}
-
-// 3. NETWAYE tout fich ki te rete annatant deja nan telefon nan
-// Sa a ap efase file d'attente ki te lakoz pwoblem nan
-try{
-  localStorage.removeItem('verite_pending_print');
-  localStorage.removeItem('verite_queue');
-  sessionStorage.removeItem('verite_pending_print');
-  LAST_TXT = '';
-  LAST_HTML = '';
-}catch(e){}
-
-// 4. LIMIT GLOBAL - Vande1 + Vande2 + ... = Limit
-// Kole sa a nan kote ou ap sove ticket la, ANVAN ou fe db.ref('tickets/...').set
-function verifyeLimitGlobalAvantVente(bets, tiraj){
-  return new Promise(function(resolve){
-    if(!navigator.onLine){
-      alert('PA GEN ENTENET - Pa ka verifye Limit Global. Pa vann.');
-      resolve(false); return;
-    }
-    // Pou chak boul nan fich la, verifye total global la
-    var promises = bets.map(function(b){
-      return db.ref('tickets').once('value').then(function(snap){
-        var totalGlobal = 0;
-        snap.forEach(function(child){
-          var tk = child.val(); if(!tk) return;
-          var tt = tk.tirages || []; if(tt.indexOf(tiraj)===-1) return;
-          (tk.bets||[]).forEach(function(bb){
-            if(bb.type===b.type && String(bb.numero)===String(b.numero)){
-              totalGlobal += parseInt(bb.mise)||0;
-            }
-          });
-        });
-        var lim = 0;
-        try{ lim = getLimiteForJeu(b.type, tiraj); }catch(e){ lim = 0; }
-        if(lim && (totalGlobal + (parseInt(b.mise)||0) > lim)){
-          alert('LIMIT GLOBAL RIVE pou boul '+b.numero+'\nDeja vann pa tout vande yo: $'+totalGlobal+' / Limit: $'+lim);
-          return false;
-        }
-        return true;
-      });
-    });
-    Promise.all(promises).then(function(res){
-      resolve(res.indexOf(false)===-1);
-    }).catch(function(){ resolve(false); });
-  });
 }
 </script>
 </body>
