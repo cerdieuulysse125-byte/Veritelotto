@@ -289,43 +289,70 @@ async function doPeyeConf(){if(!CUR_PAY)return;await db.ref('tickets/'+CUR_PAY.i
 function resetPaye(){CUR_PAY=null;document.getElementById('stepPay1').style.display='block';document.getElementById('stepPay2').style.display='none';document.getElementById('stepPay3').style.display='none';document.getElementById('payId').value='';}
 function printPeye(){if(!CUR_PAY){alert('Pa gen peyman');return;}let d=buildPayReceipt();if(!d){alert('Pa gen prev');return;}LAST_TXT=d.text;LAST_HTML=d.html;LAST_TK=CUR_PAY.tk;showPreview(d);printBT(d);}
 try{showDeviceSerial();}catch(e){}
-/* ===== FIX KI BON - Kenbe Fich la, soti Alet la selman ===== */
+/* ===== FIX FINAL - Yon sel fich, menm si vande a tape 5 fwa ===== */
+
+var _oldPrintBT_FINAL = printBT;
+var _DEJA_ENPRIME = {};
+try{ _DEJA_ENPRIME = JSON.parse(localStorage.getItem('verite_deja_enprime')||'{}'); }catch(e){ _DEJA_ENPRIME = {}; }
+
+// KADNA a - pou anpeche 5 tape = 5 fich
+var _AP_ENPRIME_KOUNYE_A = false;
 
 function printBT(d){
-  if(!d || !d.text){ return false; }
+  if(!d || !d.text) return false;
 
   var idFich = (LAST_TK && LAST_TK.id) || (CUR_PAY && CUR_PAY.id) || d.text.substring(0,100);
 
-  // Si li deja enprime, pa enprime l anko
-  try{
-    var deja = JSON.parse(localStorage.getItem('verite_deja_enprime')||'{}');
-    if(deja[idFich]){
-      alert('Fich sa a deja enprime.');
-      // Nou PA efase fich la isit la. Alet la ap soti pou kont li le ou peze OK.
-      return false;
-    }
-  }catch(e){}
-
-  // Si pa gen entenet
-  if(!navigator.onLine){
-    alert('FICH LA PA ENPRIME. Pa gen fich. Eseye anko.');
-    // PA efase anyen isit la!
-    // LAST_TXT, LAST_HTML, boul yo, miz yo - TOUT RETE
-    // Vandè a peze OK, alet la soti, li peze ENPRIME anko ak MENM fich la
+  // 1. Si fich sa a DEJA enprime, PA enprime l anko - menm si vande a tape 5 fwa
+  if(_DEJA_ENPRIME[idFich]){
     return false;
   }
 
+  // 2. Si nou AP ENPRIME deja, INYORE tape sa a
+  // Vandè a tape 2èm, 3èm, 4èm fwa pandan premye a poko fini -> nou pa pran l
+  if(_AP_ENPRIME_KOUNYE_A){
+    console.log('Ap enprime deja, nou inyore tape sa a');
+    return false;
+  }
+
+  // 3. Fèmen kadna a
+  _AP_ENPRIME_KOUNYE_A = true;
+
+  // 4. Etenn bouton enprime a pou vandè a pa ka tape l ankò pandan l ap enprime
   try{
-    var res = _oldPrintBT(d);
-    try{
-      var deja2 = JSON.parse(localStorage.getItem('verite_deja_enprime')||'{}');
-      deja2[idFich]=1;
-      localStorage.setItem('verite_deja_enprime', JSON.stringify(deja2));
-    }catch(e){}
-    return res;
+    var btns = document.querySelectorAll('[onclick*="printBT"], [onclick*="printPeye"]');
+    btns.forEach(function(b){ b.disabled = true; b.style.opacity = '0.5'; });
+  }catch(e){}
+
+  try{
+    _oldPrintBT_FINAL(d);
+
+    // Make l kom deja enprime
+    _DEJA_ENPRIME[idFich] = 1;
+    try{ localStorage.setItem('verite_deja_enprime', JSON.stringify(_DEJA_ENPRIME)); }catch(e){}
+
+    // 5. Louvri kadna a apre 3 segond - pou vande a ka enprime YON LOT fich
+    setTimeout(function(){
+      _AP_ENPRIME_KOUNYE_A = false;
+      try{
+        var btns2 = document.querySelectorAll('[onclick*="printBT"], [onclick*="printPeye"]');
+        btns2.forEach(function(b){ b.disabled = false; b.style.opacity = '1'; });
+      }catch(e){}
+    }, 3000);
+
+    return true;
+
   }catch(e){
-    alert('FICH LA PA ENPRIME. Pa gen fich. Eseye anko.');
-    // PA efase anyen. Kenbe fich la pou vandè a ka eseye anko.
+    // Si li echwe tout bon - louvri kadna a pou vande a ka ESEYE ANKO
+    // Men se MENM fich la, pa yon nouvo fich
+    _AP_ENPRIME_KOUNYE_A = false;
+    try{
+      var btns3 = document.querySelectorAll('[onclick*="printBT"], [onclick*="printPeye"]');
+      btns3.forEach(function(b){ b.disabled = false; b.style.opacity = '1'; });
+    }catch(e){}
+
+    alert('FICH LA PA ENPRIME. Eseye anko.');
+    // Nou KENBE fich la, nou pa efase l
     return false;
   }
 }
