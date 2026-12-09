@@ -26,7 +26,6 @@
   #msg{text-align:center;padding:10px;font-weight:bold;color:#b45309;display:none}
   .fich{border:1px solid #ddd;padding:10px;border-radius:8px;margin-top:8px;font-size:14px}
   .badge{font-size:11px;padding:3px 8px;border-radius:20px;color:#fff}
-  .tann{background:#f59e0b}
   .enprime{background:#16a34a}
   .limit-box{background:#fef3c7;border:1px solid #f59e0b;padding:10px;border-radius:8px;font-size:13px;margin-top:10px}
 </style>
@@ -49,37 +48,35 @@
   <div id="total">Total: $0</div>
   <div id="msg"></div>
   <div class="limit-box">
-    <b>Limit Global:</b> <span id="limitInfo">Chak boul pa ka depase $5000 pou tiraj sa a.</span>
+    <b>Limit Global:</b> <span id="limitInfo"></span>
   </div>
   <button id="btnEnprime" onclick="pezeEnprime()">🖨️ ENPRIME FICH</button>
-  <p style="text-align:center;font-size:12px;color:#666;margin:8px 0 0">Si pa gen entenet, fich la ap tann. Le entenet tounen, li ap enprime pou kont li, 1 sel fwa.</p>
+  <p style="text-align:center;font-size:12px;color:#666;margin:8px 0 0">Si pa gen entenet, pa gen fich. Eseye ankò jiskaske entenet la bon.</p>
 </div>
 
 <div class="card">
-  <h3 style="margin:0">Lis Fich</h3>
+  <h3 style="margin:0">Lis Fich Ki Enprime</h3>
   <div id="lisFich"></div>
 </div>
 
 <script>
 /* ============================================================
-   VERITE - KOD KONPLE
-   1. Si pa gen entenet -> "Pwoblem entenet, eseye anko" + fich la ap tann
-   2. Limit Global -> chak boul pa ka depase limit la
-   3. Menm si vande a tape 10 fwa -> 1 sel fich soti
+   VERITE - KOD FINAL
+   1. Si pa gen entenet -> PA ENPRIME, PA GEN FICH, di "Pwoblem entenet, eseye anko"
+      Fich la RETE sou ekran an, vande a ap eseye li menm jiskaske entenet bon.
+      PA GEN file tann, PA GEN enprime otomatik.
+   2. Si entenet bon -> ENPRIME 1 SEL FWA, menm si vande a tape 10 fwa
+   3. Limit Global -> chak boul pa ka depase limit la
    ============================================================ */
 
-// ---------- 0. REGLAJ OU KA CHANJE ----------
-var LIMIT_GLOBAL_BOUL = 5000; // <-- CHANJE LA. Ex: 10000, 20000, 50000
-// Si ou vle limit la diferan pou chak boul, mete l isit la:
-// Ex: var LIMIT_PA_BOUL = {'45':10000, '12':3000};
-// Si ou pa vle sa, kite l vid: {}
-var LIMIT_PA_BOUL = {};
+// ---------- 0. REGLAJ ----------
+var LIMIT_GLOBAL_BOUL = 5000; // <-- CHANJE LA. Ex: 10000, 20000
+var LIMIT_PA_BOUL = {}; // Si ou vle limit diferan pou chak boul, mete l isit la. Ex: {'45':10000}
 
 // ---------- 1. MEMWA ----------
-var KEY_TANN = 'verite_fich_ap_tann';
 var KEY_ENPRIME = 'verite_deja_enprime';
 var KEY_TOUT_FICH = 'verite_tout_fich';
-var KEY_GLOBAL = 'verite_total_global'; // total vann pou chak boul, pou Limit Global la
+var KEY_GLOBAL = 'verite_total_global';
 
 function liJSON(key, def){
   try{ var v = JSON.parse(localStorage.getItem(key)||''); if(v) return v; }catch(e){}
@@ -100,31 +97,27 @@ function meteEtat(){
     etatEl.textContent = '● PA GEN ENTENET';
     etatEl.className = 'offline';
   }
-  aficheLisFich();
 }
-window.addEventListener('online', function(){ meteEtat(); videFileTann(); });
+window.addEventListener('online', meteEtat);
 window.addEventListener('offline', meteEtat);
 
 // ---------- 3. LIMIT GLOBAL ----------
-var TOTAL_GLOBAL = liJSON(KEY_GLOBAL, {}); // Ex: {'45':4800, '12':1200}
+var TOTAL_GLOBAL = liJSON(KEY_GLOBAL, {}); // Ex: {'45':4800}
 
 function limitPouBoul(boul){
   if(LIMIT_PA_BOUL[boul]) return LIMIT_PA_BOUL[boul];
   return LIMIT_GLOBAL_BOUL;
 }
-function totalGlobalPouBoul(boul){
-  return TOTAL_GLOBAL[boul] || 0;
-}
+function totalGlobalPouBoul(boul){ return TOTAL_GLOBAL[boul] || 0; }
+
 function tchekeLimitGlobal(boul, mizAnplis){
   var totalKounyeA = totalGlobalPouBoul(boul);
   var limit = limitPouBoul(boul);
-  var nouvoTotal = totalKounyeA + mizAnplis;
-  if(nouvoTotal > limit){
+  if(totalKounyeA + mizAnplis > limit){
     return {ok:false, total:totalKounyeA, limit:limit, rete: limit - totalKounyeA};
   }
   return {ok:true, total:totalKounyeA, limit:limit, rete: limit - totalKounyeA};
 }
-// Le yon fich enprime tout bon, nou ajoute l nan total global la
 function ajouteNanTotalGlobal(fich){
   fich.boul.forEach(function(x){
     TOTAL_GLOBAL[x.boul] = (TOTAL_GLOBAL[x.boul] || 0) + x.miz;
@@ -140,8 +133,7 @@ function ajouteBoul(){
   var m = parseInt(document.getElementById('inMiz').value.trim()||'0', 10);
   if(!b || !m || m<=0){ alert('Mete boul la ak miz la.'); return; }
 
-  // --- TCHEKE LIMIT GLOBAL AVAN NOU AJOUTE L ---
-  // Nou konte sa ki nan fich sa a deja + sa vandè a ap eseye ajoute a
+  // Tcheke Limit Global avan nou ajoute l
   var dejaNanFichSaA = 0;
   boulAktyel.forEach(function(x){ if(x.boul===b) dejaNanFichSaA += x.miz; });
   var rez = tchekeLimitGlobal(b, dejaNanFichSaA + m);
@@ -161,8 +153,7 @@ function aficheBoul(){
   var html = ''; var tot = 0;
   boulAktyel.forEach(function(it,i){
     tot += it.miz;
-    var totGlobal = totalGlobalPouBoul(it.boul);
-    html += '<div class="bet"><span>BOUL <b>'+it.boul+'</b><br><small style="color:#888">Global: $'+totGlobal+' / $'+limitPouBoul(it.boul)+'</small></span><span>$'+it.miz+' <button onclick="efaseBoul('+i+')">x</button></span></div>';
+    html += '<div class="bet"><span>BOUL <b>'+it.boul+'</b><br><small style="color:#888">Global: $'+totalGlobalPouBoul(it.boul)+' / $'+limitPouBoul(it.boul)+'</small></span><span>$'+it.miz+' <button onclick="efaseBoul('+i+')">x</button></span></div>';
   });
   document.getElementById('lisBoul').innerHTML = html;
   document.getElementById('total').textContent = 'Total: $'+tot;
@@ -173,7 +164,7 @@ function kreyeFich(){
   if(boulAktyel.length===0) return null;
   var tot = 0; boulAktyel.forEach(function(x){ tot+=x.miz; });
   var id = 'F' + Date.now() + '-' + Math.floor(Math.random()*1000);
-  return { id:id, date:new Date().toLocaleString('ht-HT'), boul:JSON.parse(JSON.stringify(boulAktyel)), total:tot, estat:'tann' };
+  return { id:id, date:new Date().toLocaleString('ht-HT'), boul:JSON.parse(JSON.stringify(boulAktyel)), total:tot, estat:'enprime' };
 }
 function teksFich(f){
   var t = '===== VERITE =====\n' + f.date + '\nFich: '+f.id+'\n------------------\n';
@@ -182,70 +173,65 @@ function teksFich(f){
   return t;
 }
 
-// ---------- 6. KADNA + FILE TANN ----------
+// ---------- 6. KADNA - ANPECHE 10 TAPE = 10 FICH ----------
 var AP_ENPRIME_KOUNYE_A = false;
 var DEJA_ENPRIME = liJSON(KEY_ENPRIME, {});
-var FILE_TANN = liJSON(KEY_TANN, []);
 var TOUT_FICH = liJSON(KEY_TOUT_FICH, []);
 
-// ---------- 7. BOUTON ENPRIME ----------
+// Fich k ap eseye enprime kounye a - pou si vande a tape 10 fwa, se menm fich la
+var FICH_K_AP_ESEYE = null;
+
+// ---------- 7. BOUTON ENPRIME - SEL KOTE KI ENPRIME ----------
 function pezeEnprime(){
   if(boulAktyel.length===0){ alert('Pa gen boul nan fich la.'); return; }
 
-  // Tcheke Limit Global pou TOUT boul ki nan fich la, anvan nou kreye fich la
+  // --- REG 1: SI AP ENPRIME DEJA, INYORE TAPE SA A ---
+  // Vandè a tape 2èm, 3èm, 10èm fwa pandan premye a ap enprime -> nou pa pran l
+  if(AP_ENPRIME_KOUNYE_A){
+    return false;
+  }
+
+  // --- REG 2: SI PA GEN ENTENET -> PA ENPRIME, PA GEN FICH ---
+  // Nou PA efase boul yo. Nou PA mete l ap tann. Nou PA enprime otomatik pita.
+  // Vandè a ap rete ak menm fich la, l ap eseye ankò li menm.
+  if(!navigator.onLine){
+    alert('Pwoblèm entènèt, eseye ankò.');
+    montreMesaj('Pwoblèm entènèt, eseye ankò. Fich la pa enprime, eseye ankò jiskaske entenèt la bon.');
+    // boulAktyel RETE - nou pa efase l
+    // FICH_K_AP_ESEYE RETE tou, pou le vande a eseye anko se menm fich la
+    return false;
+  }
+
+  // --- REG 3: TCHEKE LIMIT GLOBAL POU TOUT BOUL YO ---
   var boulGroup = {};
   boulAktyel.forEach(function(x){ boulGroup[x.boul] = (boulGroup[x.boul]||0) + x.miz; });
   for(var b in boulGroup){
     var rez = tchekeLimitGlobal(b, boulGroup[b]);
     if(!rez.ok){
       alert('LIMIT GLOBAL RIVE.\n\nBOUL '+b+' deja vann $'+rez.total+'.\nLimit la se $'+rez.limit+'.\nOu rete selman $'+Math.max(0,rez.rete)+'.');
-      return;
+      return false;
     }
   }
 
-  var fich = kreyeFich();
-  if(!fich) return;
-  TOUT_FICH.unshift(fich);
-  soveJSON(KEY_TOUT_FICH, TOUT_FICH);
-  boulAktyel = [];
-  aficheBoul();
-  mandeEnprime(fich);
-  aficheLisFich();
-}
-
-// ---------- 8. LOJIK ENPRIME ----------
-function mandeEnprime(fich){
-  if(DEJA_ENPRIME[fich.id]) return false;
-  var dejaNanFile = FILE_TANN.some(function(x){ return x.id === fich.id; });
-  if(dejaNanFile){
-    montreMesaj('Fich sa a deja ap tann. Li ap enprime 1 sel fwa le entenet tounen.');
-    return false;
+  // --- REG 4: SI SE MENM FICH LA K AP ESEYE ANKO, PA KREYE YON NOUVO ---
+  // Sa a anpeche 10 tape = 10 fich diferan
+  var fich;
+  if(FICH_K_AP_ESEYE && JSON.stringify(FICH_K_AP_ESEYE.boul) === JSON.stringify(boulAktyel)){
+    fich = FICH_K_AP_ESEYE; // Menm fich la, pa yon nouvo
+  } else {
+    fich = kreyeFich();
+    FICH_K_AP_ESEYE = fich;
   }
 
-  // --- SI PA GEN ENTENET: DI MESAJ LA + METE L NAN FILE TANN ---
-  if(!navigator.onLine){
-    FILE_TANN.push(fich);
-    soveJSON(KEY_TANN, FILE_TANN);
-    meteEstatFich(fich.id, 'tann');
-    // MESAJ OU TE MANDE A:
-    alert('Pwoblèm entènèt, eseye ankò.');
-    montreMesaj('Pwoblèm entènèt, eseye ankò. Fich la ap tann, li ap enprime otomatikman le entenet tounen.');
-    aficheLisFich();
-    return false;
-  }
-
-  if(AP_ENPRIME_KOUNYE_A){
-    FILE_TANN.push(fich);
-    soveJSON(KEY_TANN, FILE_TANN);
-    meteEstatFich(fich.id, 'tann');
-    aficheLisFich();
+  // --- REG 5: SI FICH SA A DEJA ENPRIME, PA ENPRIME L ANKO ---
+  if(DEJA_ENPRIME[fich.id]){
     return false;
   }
 
   feEnprimeVre(fich);
 }
 
-// ---------- 9. ENPRIME VRE ----------
+// ---------- 8. ENPRIME VRE ----------
 function feEnprimeVre(fich){
   AP_ENPRIME_KOUNYE_A = true;
   var btn = document.getElementById('btnEnprime');
@@ -265,21 +251,25 @@ function feEnprimeVre(fich){
       w.close();
     }
 
-    // Selman le li enprime tout bon, nou ajoute l nan Total Global la
-    // Konsa Limit Global la ap mache vre
+    // Selman le li enprime tout bon:
+    // 1. Ajoute l nan Total Global la (pou Limit Global la)
     ajouteNanTotalGlobal(fich);
-
+    // 2. Make l kom deja enprime - pou li pa janm enprime anko
     DEJA_ENPRIME[fich.id] = 1;
     soveJSON(KEY_ENPRIME, DEJA_ENPRIME);
-    meteEstatFich(fich.id, 'enprime');
-    FILE_TANN = FILE_TANN.filter(function(x){ return x.id !== fich.id; });
-    soveJSON(KEY_TANN, FILE_TANN);
+    // 3. Mete l nan lis fich ki enprime yo
+    TOUT_FICH.unshift(fich);
+    soveJSON(KEY_TOUT_FICH, TOUT_FICH);
+
+    // 4. KOUNYE A SELMAN nou efase ekran an, paske li enprime vre
+    boulAktyel = [];
+    FICH_K_AP_ESEYE = null;
+    aficheBoul();
 
   }catch(e){
-    var deja = FILE_TANN.some(function(x){ return x.id === fich.id; });
-    if(!deja){ FILE_TANN.push(fich); soveJSON(KEY_TANN, FILE_TANN); }
-    meteEstatFich(fich.id, 'tann');
-    // Si enprime a echwe akoz entenet, di menm mesaj la
+    // Si enprime a echwe tout bon:
+    // Nou KENBE boul yo, nou KENBE FICH_K_AP_ESEYE a
+    // Vandè a ap peze ENPRIME ankò ak MENM fich la
     if(!navigator.onLine){
       alert('Pwoblèm entènèt, eseye ankò.');
     } else {
@@ -287,67 +277,35 @@ function feEnprimeVre(fich){
     }
   }
 
+  // Louvri kadna a apre 3 segond - pou vande a ka enprime LOT fich
   setTimeout(function(){
     AP_ENPRIME_KOUNYE_A = false;
     btn.disabled = false;
     btn.textContent = '🖨️ ENPRIME FICH';
-    videFileTann();
   }, 3000);
+
   aficheLisFich();
 }
 
-// ---------- 10. VIDE FILE TANN ----------
-function videFileTann(){
-  if(!navigator.onLine) return;
-  if(AP_ENPRIME_KOUNYE_A) return;
-  if(FILE_TANN.length===0) return;
-  var pwochen = FILE_TANN[0];
-  if(DEJA_ENPRIME[pwochen.id]){
-    FILE_TANN.shift(); soveJSON(KEY_TANN, FILE_TANN);
-    videFileTann(); return;
-  }
-  // Tcheke Limit Global anko avan nou enprime sa ki te ap tann lan
-  // Si limit la rive antretan, nou pa enprime l, nou retire l nan file a
-  var boulGroup = {};
-  pwochen.boul.forEach(function(x){ boulGroup[x.boul]=(boulGroup[x.boul]||0)+x.miz; });
-  for(var b in boulGroup){
-    var rez = tchekeLimitGlobal(b, boulGroup[b]);
-    if(!rez.ok){
-      alert('LIMIT GLOBAL RIVE pou BOUL '+b+'. Fich '+pwochen.id+' la pa ka enprime.');
-      FILE_TANN.shift(); soveJSON(KEY_TANN, FILE_TANN);
-      meteEstatFich(pwochen.id, 'tann');
-      videFileTann(); return;
-    }
-  }
-  feEnprimeVre(pwochen);
-}
-
-// ---------- 11. LIS + MESAJ ----------
-function meteEstatFich(id, estat){
-  TOUT_FICH.forEach(function(f){ if(f.id===id) f.estat = estat; });
-  soveJSON(KEY_TOUT_FICH, TOUT_FICH);
-}
+// ---------- 9. LIS + MESAJ ----------
 function montreMesaj(t){
   msgEl.style.display = 'block';
   msgEl.textContent = t;
-  setTimeout(function(){ if(navigator.onLine) msgEl.style.display='none'; }, 4000);
+  setTimeout(function(){ msgEl.style.display='none'; }, 4000);
 }
 function aficheLisFich(){
   var html = '';
-  if(TOUT_FICH.length===0) html = '<p style="color:#888">Pa gen fich ankò.</p>';
+  if(TOUT_FICH.length===0) html = '<p style="color:#888">Pa gen fich ki enprime ankò.</p>';
   TOUT_FICH.slice(0,20).forEach(function(f){
-    var badge = f.estat==='enprime' ? '<span class="badge enprime">ENPRIME</span>' : '<span class="badge tann">AP TANN ENTENET</span>';
-    html += '<div class="fich"><div style="display:flex;justify-content:space-between"><b>'+f.id+'</b>'+badge+'</div><div>'+f.date+'</div><div>'+f.boul.map(function(x){ return 'BOUL '+x.boul+' - $'+x.miz; }).join(' | ')+'</div><div><b>Total: $'+f.total+'</b></div></div>';
+    html += '<div class="fich"><div style="display:flex;justify-content:space-between"><b>'+f.id+'</b><span class="badge enprime">ENPRIME</span></div><div>'+f.date+'</div><div>'+f.boul.map(function(x){ return 'BOUL '+x.boul+' - $'+x.miz; }).join(' | ')+'</div><div><b>Total: $'+f.total+'</b></div></div>';
   });
   document.getElementById('lisFich').innerHTML = html;
 }
 
-// ---------- 12. DEMARAJ ----------
+// ---------- 10. DEMARAJ ----------
 meteEtat();
 aficheBoul();
 aficheLisFich();
-setTimeout(videFileTann, 1000);
-setInterval(videFileTann, 10000);
 </script>
 </body>
 </html>
